@@ -2,143 +2,312 @@
 <html lang="uk">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>MySecret</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>MySecret Phoenix</title>
     <link rel="icon" type="image/png" href="appicon.png">
     <link rel="apple-touch-icon" href="appicon.png">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
-        body { font-family: -apple-system, sans-serif; background: #121212; color: #fff; margin: 0; display: flex; flex-direction: column; height: 100vh; justify-content: center; align-items: center; }
-        #setup, #chat-container { width: 100%; max-width: 500px; display: flex; flex-direction: column; padding: 20px; box-sizing: border-box; }
-        #chat-container { display: none; height: 100vh; padding-top: env(safe-area-inset-top); }
-        #messages { flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 70px; }
-        .msg { padding: 10px 15px; border-radius: 15px; max-width: 80%; word-wrap: break-word; }
-        .me { align-self: flex-end; background: #007bff; }
-        .them { align-self: flex-start; background: #333; }
-        input { padding: 15px; border-radius: 10px; border: 1px solid #444; background: #222; color: #fff; margin-bottom: 10px; font-size: 16px; }
-        button { padding: 15px; border-radius: 10px; border: none; background: #007bff; color: #fff; font-weight: bold; cursor: pointer; }
-        #error-log { color: #ff3b30; font-size: 0.8em; margin-top: 10px; text-align: center; }
-        .status { color: #888; text-align: center; margin-bottom: 10px; font-size: 0.9em; }
-        #input-area { position: fixed; bottom: 0; left: 0; right: 0; padding: 15px; background: #1e1e1e; display: flex; gap: 10px; padding-bottom: calc(15px + env(safe-area-inset-bottom)); }
+        :root {
+            --bg: #050509;
+            --panel-bg: rgba(20, 20, 35, 0.6);
+            --primary: #00f2fe; /* Неоновий блакитний */
+            --primary-dim: rgba(0, 242, 254, 0.1);
+            --text: #e0e6ed;
+            --burn: #ff0055; /* Неоновий червоний */
+            --shadow: 0 0 15px rgba(0, 242, 254, 0.5);
+        }
+
+        body { font-family: 'Courier New', monospace; background: var(--bg); color: var(--text); margin: 0; display: flex; flex-direction: column; height: 100vh; justify-content: center; align-items: center; overflow: hidden; }
+        
+        /* Скляний ефект (Glassmorphism) */
+        .glass { background: var(--panel-bg); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.05); border-radius: 15px; box-shadow: var(--shadow); }
+
+        #setup, #chat-container { width: 90%; max-width: 450px; display: flex; flex-direction: column; padding: 30px; box-sizing: border-box; transition: all 0.5s ease; }
+        
+        /* Дизайн входу */
+        #setup h2 { text-align: center; color: var(--primary); text-transform: uppercase; letter-spacing: 2px; text-shadow: var(--shadow); margin-bottom: 30px;}
+        input { padding: 15px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.3); color: var(--primary); font-size: 16px; margin-bottom: 15px; text-align: center; font-family: inherit; }
+        input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 10px var(--primary-dim); }
+        .btn { padding: 15px; border-radius: 8px; border: 1px solid var(--primary); background: transparent; color: var(--primary); font-weight: bold; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; transition: 0.3s; font-family: inherit;}
+        .btn:hover { background: var(--primary-dim); box-shadow: var(--shadow); }
+        .btn-join { border-color: #28a745; color: #28a745; }
+        .btn-join:hover { background: rgba(40, 167, 69, 0.1); box-shadow: 0 0 15px rgba(40, 167, 69, 0.5); }
+
+        /* Дизайн чату */
+        #chat-container { display: none; height: 100vh; padding: 0; max-width: 100%; border-radius: 0; border: none; }
+        
+        /* Хедер чату */
+        #chat-header { padding: 15px; padding-top: calc(15px + env(safe-area-inset-top)); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(10, 10, 20, 0.8); }
+        #conn-status { font-size: 0.8em; color: #888; }
+        .btn-burn { padding: 8px 15px; border: 1px solid var(--burn); color: var(--burn); background: transparent; border-radius: 5px; cursor: pointer; font-size: 0.8em; text-transform: uppercase; font-family: inherit;}
+        .btn-burn:hover { background: rgba(255, 0, 85, 0.1); box-shadow: 0 0 15px rgba(255, 0, 85, 0.5); }
+
+        /* Повідомлення */
+        #messages { flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 20px; padding-bottom: 90px; }
+        .msg { padding: 12px 18px; border-radius: 12px; max-width: 75%; word-wrap: break-word; line-height: 1.4; position: relative; font-size: 0.95em;}
+        .msg.me { align-self: flex-end; background: var(--primary-dim); border: 1px solid rgba(0, 242, 254, 0.2); color: var(--primary); border-bottom-right-radius: 2px; text-shadow: 0 0 5px var(--primary-dim); }
+        .msg.them { align-self: flex-start; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); color: #a0aab5; border-bottom-left-radius: 2px; }
+        .msg-meta { font-size: 0.7em; color: #555; margin-top: 5px; display: block; }
+        .me .msg-meta { text-align: right; color: rgba(0, 242, 254, 0.4); }
+
+        /* Зона вводу */
+        #input-area { position: fixed; bottom: 0; left: 0; right: 0; padding: 15px; padding-bottom: calc(15px + env(safe-area-inset-bottom)); background: rgba(10, 10, 20, 0.9); backdrop-filter: blur(5px); display: flex; gap: 10px; border-top: 1px solid rgba(255,255,255,0.05); }
+        #msg-input { flex-grow: 1; margin-bottom: 0; padding: 12px; background: rgba(0,0,0,0.5); border-radius: 20px;}
+
+        #error-log { color: var(--burn); font-size: 0.8em; margin-top: 20px; text-align: center; text-shadow: 0 0 5px rgba(255, 0, 85, 0.5); }
+        
+        /* Кастомний скроллбар */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: var(--primary-dim); border-radius: 5px; }
     </style>
 </head>
 <body>
 
-    <div id="setup">
-        <h2 style="text-align: center;">MySecret P2P</h2>
-        <input type="text" id="peer-id" placeholder="Введіть спільний ID">
-        <button onclick="init(true)">1. Я створюю чат</button>
-        <div style="margin: 10px 0; text-align: center; color: #555;">або</div>
-        <button onclick="init(false)" style="background: #28a745;">2. Я приєднуюсь</button>
+    <div id="setup" class="glass">
+        <h2>MySecret // Phoenix</h2>
+        <input type="text" id="peer-id" placeholder="> СЕКРЕТНИЙ КЛЮЧ">
+        <button class="btn" onclick="init(true)">[ 1. СТВОРИТИ СЕСІЮ ]</button>
+        <div style="margin: 15px 0; text-align: center; color: #333;">// OR //</div>
+        <button class="btn btn-join" onclick="init(false)">[ 2. ПРИЄДНАТИСЬ ]</button>
         <div id="error-log"></div>
     </div>
 
     <div id="chat-container">
-        <div id="conn-status" class="status">Ініціалізація...</div>
+        <div id="chat-header">
+            <div id="conn-status">STATUS: Ініціалізація...</div>
+            <button class="btn-burn" onclick="burnChat()">🔥 Спалити</button>
+        </div>
         <div id="messages"></div>
         <div id="input-area">
-            <input type="text" id="msg-input" placeholder="Повідомлення..." style="flex-grow: 1; margin-bottom: 0;">
-            <button onclick="send()">🆙</button>
+            <input type="text" id="msg-input" placeholder="> Наберіть повідомлення..." style="flex-grow: 1; margin-bottom: 0;">
+            <button class="btn" onclick="send()" style="padding: 12px 20px; border-radius: 20px;">🆙</button>
         </div>
     </div>
 
     <script>
+        // --- КОНФІГУРАЦІЯ P2P (Додано STUN для мобільного інтернету) ---
+        const peerConfig = {
+            config: {
+                iceServers: [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' }
+                ]
+            }
+        };
+
         let peer, conn;
+        let myKey, targetPubKey; // Ключі шифрування
         const errorLog = document.getElementById('error-log');
         const status = document.getElementById('conn-status');
 
-        function logError(msg) {
-            errorLog.innerText = "Помилка: " + msg;
-            console.error(msg);
-        }
+        function logError(msg) { errorLog.innerText = ">> ERR: " + msg; console.error(msg); }
 
-        function init(isHost) {
+        async function init(isHost) {
             const secret = document.getElementById('peer-id').value.trim().toLowerCase();
-            if (!secret) return logError("Введи ID!");
+            if (!secret) return logError("Ключ пустий.");
 
-            // Створюємо унікальні імена для хоста і клієнта на базі одного секрету
+            status.innerText = "STATUS: Генерація шифру...";
+            try {
+                // 1. ГЕНЕРУЄМО КЛЮЧІ ДЛЯ E2EE (Diffie-Hellman)
+                myKey = await window.crypto.subtle.generateKey(
+                    { name: "ECDH", namedCurve: "P-256" },
+                    false, // Ключ не можна експортувати
+                    ["deriveKey"]
+                );
+            } catch (e) { logError("Криптографія не підтримується."); return; }
+
             const myId = isHost ? secret : secret + "-join";
             const targetId = isHost ? secret + "-join" : secret;
 
-            peer = new Peer(myId);
+            peer = new Peer(myId, peerConfig);
 
-            peer.on('open', (id) => {
-                document.getElementById('setup').style.display = 'none';
-                document.getElementById('chat-container').style.display = 'flex';
-                status.innerText = isHost ? "Очікування гостя..." : "Підключення до хоста...";
-                
-                if (!isHost) {
-                    // Клієнт намагається підключитися до хоста
-                    connectToPeer(targetId);
-                }
+            peer.on('open', () => {
+                document.getElementById('setup').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('setup').style.display = 'none';
+                    document.getElementById('chat-container').style.display = 'flex';
+                }, 500);
+                status.innerText = isHost ? "STATUS: Очікування гостя..." : "STATUS: Підключення...";
+                if (!isHost) connectToPeer(targetId);
             });
 
             peer.on('connection', (c) => {
                 conn = c;
-                setupChat();
+                setupChat(isHost);
             });
 
             peer.on('error', (err) => {
-                logError(err.type + ": " + err.message);
-                if(err.type === 'unavailable-id') logError("Цей ID вже кимось зайнятий.");
+                logError(err.type);
+                if(err.type === 'unavailable-id') logError("Ключ сесії зайнятий.");
             });
         }
 
         function connectToPeer(targetId) {
-            // Робимо декілька спроб підключення, якщо хост ще не прогрузився
             let attempts = 0;
+            status.innerText = `STATUS: Спроба #${attempts+1}...`;
             const interval = setInterval(() => {
                 attempts++;
-                status.innerText = `Спроба підключення #${attempts}...`;
-                
                 const c = peer.connect(targetId);
-                c.on('open', () => {
-                    clearInterval(interval);
-                    conn = c;
-                    setupChat();
-                });
-
-                if (attempts > 10) {
-                    clearInterval(interval);
-                    logError("Не вдалося знайти хоста. Перевір ID.");
-                }
-            }, 2000);
+                c.on('open', () => { clearInterval(interval); conn = c; setupChat(false); });
+                if (attempts > 15) { clearInterval(interval); logError("Хоста не знайдено."); status.innerText="STATUS: Офлайн";}
+            }, 2500);
         }
 
-        function setupChat() {
-            status.innerText = "З'єднано! (P2P)";
-            status.style.color = "#4cd964";
+        // --- ЛОГІКА E2EE ШИФРУВАННЯ ---
+
+        async function exportPublicKey() {
+            // Експортуємо лише публічний ключ для обміну
+            const pubKeyArr = await window.crypto.subtle.exportKey("raw", myKey.publicKey);
+            return btoa(String.fromCharCode(...new Uint8Array(pubKeyArr)));
+        }
+
+        async function importPublicKey(b64Str) {
+            // Імпортуємо публічний ключ співрозмовника
+            const byteStr = atob(b64Str);
+            const rawKey = new Uint8Array(byteStr.length);
+            for (let i = 0; i < byteStr.length; i++) rawKey[i] = byteStr.charCodeAt(i);
             
-            conn.on('data', (data) => {
-                renderMsg(data, 'them');
-            });
-
-            conn.on('close', () => {
-                alert("Зв'язок розірвано. Все знищено.");
-                location.reload();
-            });
+            targetPubKey = await window.crypto.subtle.importKey(
+                "raw", rawKey, { name: "ECDH", namedCurve: "P-256" }, true, []
+            );
         }
 
-        function send() {
+        async function getSharedSecret() {
+            // Обчислюємо спільний секрет на основі ECDH
+            return await window.crypto.subtle.deriveKey(
+                { name: "ECDH", public: targetPubKey },
+                myKey.privateKey,
+                { name: "AES-GCM", length: 256 },
+                true, ["encrypt", "decrypt"]
+            );
+        }
+
+        async function encrypt(text) {
+            if(!targetPubKey) return null;
+            const sharedSecret = await getSharedSecret();
+            const iv = window.crypto.getRandomValues(new Uint8Array(12)); // Вектор ініціалізації
+            const encoder = new TextEncoder();
+            const encrypted = await window.crypto.subtle.encrypt(
+                { name: "AES-GCM", iv: iv },
+                sharedSecret,
+                encoder.encode(text)
+            );
+            
+            // Повертаємо IV + зашифровані дані (IV потрібен для дешифровки)
+            return {
+                iv: btoa(String.fromCharCode(...iv)),
+                data: btoa(String.fromCharCode(...new Uint8Array(encrypted)))
+            };
+        }
+
+        async function decrypt(encObj) {
+            if(!myKey) return null;
+            const sharedSecret = await getSharedSecret();
+            
+            const ivStr = atob(encObj.iv);
+            const iv = new Uint8Array(ivStr.length);
+            for (let i = 0; i < ivStr.length; i++) iv[i] = ivStr.charCodeAt(i);
+            
+            const dataStr = atob(encObj.data);
+            const data = new Uint8Array(dataStr.length);
+            for (let i = 0; i < dataStr.length; i++) data[i] = dataStr.charCodeAt(i);
+
+            const decrypted = await window.crypto.subtle.decrypt(
+                { name: "AES-GCM", iv: iv },
+                sharedSecret,
+                data
+            );
+            return new TextDecoder().decode(decrypted);
+        }
+
+        // --- ЛОГІКА ЧАТУ ---
+
+        async function setupChat(isHost) {
+            status.innerText = "STATUS: Обмін ключами...";
+            
+            // Автоматичний обмін публічними ключами E2EE
+            const myPubB64 = await exportPublicKey();
+            
+            if(isHost) {
+                // Хост чекає ключ від клієнта і відправляє свій
+                conn.on('data', async (data) => {
+                    if(data.type === 'E2EE_PUB') {
+                        await importPublicKey(data.key);
+                        conn.send({ type: 'E2EE_PUB', key: myPubB64 });
+                        finalizeSetup();
+                    }
+                });
+            } else {
+                // Клієнт відправляє ключ першим і чекає відповідь
+                conn.send({ type: 'E2EE_PUB', key: myPubB64 });
+                conn.on('data', async (data) => {
+                    if(data.type === 'E2EE_PUB') {
+                        await importPublicKey(data.key);
+                        finalizeSetup();
+                    }
+                });
+            }
+        }
+
+        function finalizeSetup() {
+            status.innerText = "STATUS: SECURE E2EE P2P";
+            status.style.color = "#4cd964";
+            status.style.textShadow = "0 0 10px #4cd964";
+            
+            // Оновлюємо обробник даних для прийому зашифрованих повідомлень
+            conn.off('data'); 
+            conn.on('data', async (payload) => {
+                if (payload.type === 'MSG') {
+                    const text = await decrypt(payload.data);
+                    if(text) renderMsg(text, 'them');
+                } else if (payload.type === 'BURN') {
+                    performBurn(false);
+                }
+            });
+
+            conn.on('close', () => performBurn(false));
+        }
+
+        async function send() {
             const input = document.getElementById('msg-input');
             const msg = input.value;
-            if (!msg || !conn) return;
+            if (!msg || !conn || !targetPubKey) return;
 
-            conn.send(msg);
+            const encryptedData = await encrypt(msg);
+            conn.send({ type: 'MSG', data: encryptedData });
             renderMsg(msg, 'me');
             input.value = "";
         }
 
+        function burnChat() {
+            if(conn) conn.send({ type: 'BURN' });
+            performBurn(true);
+        }
+
+        function performBurn(isInitiator) {
+            // Повне знищення: ніяких alert, просто перезавантаження
+            if(isInitiator) alert("🔥 Протокол 'Фенікс' активовано. Чат спалено.");
+            if(peer) peer.destroy();
+            location.reload(); 
+        }
+
         function renderMsg(text, side) {
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             const div = document.createElement('div');
             div.classList.add('msg', side);
-            div.innerText = text;
+            div.innerHTML = `${text}<span class="msg-meta">${time}</span>`;
             const box = document.getElementById('messages');
             box.appendChild(div);
             box.scrollTop = box.scrollHeight;
         }
 
-        window.onbeforeunload = () => peer.destroy();
+        // Авто-спалення при закритті вкладки
+        window.onbeforeunload = () => { if(conn) conn.send({ type: 'BURN' }); peer.destroy(); };
     </script>
 </body>
 </html>
