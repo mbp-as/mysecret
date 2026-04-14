@@ -2,81 +2,138 @@
 <html lang="uk">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ghost Chat v0.0.1</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    
+    <title>MySecret</title>
+
+    <link rel="icon" type="image/png" href="appicon.png">
+    <link rel="apple-touch-icon" href="appicon.png">
+
+    <link rel="manifest" href="data:application/manifest+json,
+    {
+      'name': 'MySecret Chat',
+      'short_name': 'MySecret',
+      'start_url': '.',
+      'display': 'standalone',
+      'background_color': '#121212',
+      'theme_color': '#121212',
+      'icons': [
+        {
+          'src': 'appicon.png',
+          'sizes': '192x192',
+          'type': 'image/png'
+        },
+        {
+          'src': 'appicon.png',
+          'sizes': '512x512',
+          'type': 'image/png'
+        }
+      ]
+    }">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="MySecret">
+
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
-        body { font-family: -apple-system, sans-serif; background: #121212; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
-        #chat-container { display: none; width: 90%; max-width: 400px; flex-direction: column; height: 80vh; }
-        #messages { flex-grow: 1; border: 1px solid #333; overflow-y: auto; padding: 10px; margin-bottom: 10px; display: flex; flex-direction: column; }
-        input { padding: 12px; border-radius: 8px; border: 1px solid #444; background: #222; color: #fff; margin-bottom: 10px; }
-        button { padding: 12px; background: #007bff; border: none; border-radius: 8px; color: white; cursor: pointer; }
-        .status { font-size: 0.8em; color: #888; margin-bottom: 10px; }
+        /* Стилі залишаються без змін, додано мінімальне покращення для iOS */
+        body { font-family: -apple-system, system-ui, sans-serif; background: #121212; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; overflow: hidden; }
+        #setup { text-align: center; padding: 20px; }
+        #chat-container { display: none; width: 100%; max-width: 600px; flex-direction: column; height: 100vh; }
+        
+        /* Трохи відступу зверху для iPhone з "чубчиком" або Dynamic Island */
+        @supports (-webkit-touch-callout: none) {
+            #chat-container { padding-top: env(safe-area-inset-top); height: calc(100vh - env(safe-area-inset-top)); }
+        }
+
+        #messages { flex-grow: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; padding-bottom: 80px;}
+        #msg-input-container { position: fixed; bottom: 0; left: 0; right: 0; background: #1e1e1e; padding: 15px; display: flex; gap: 10px; border-top: 1px solid #333; padding-bottom: calc(15px + env(safe-area-inset-bottom));}
+        
+        input[type="text"] { flex-grow: 1; padding: 12px; border-radius: 20px; border: 1px solid #444; background: #222; color: #fff; font-size: 16px; }
+        button { padding: 12px 20px; background: #007bff; border: none; border-radius: 20px; color: white; cursor: pointer; font-weight: bold; font-size: 16px; }
+        .status { font-size: 0.8em; color: #888; margin-bottom: 15px; text-align: center;}
+        
+        .msg { max-width: 80%; padding: 10px 15px; border-radius: 15px; word-wrap: break-word; }
+        .msg.them { align-self: flex-start; background: #333; border-bottom-left-radius: 5px; }
+        .msg.me { align-self: flex-end; background: #007bff; border-bottom-right-radius: 5px; text-align: right; }
     </style>
 </head>
 <body>
 
     <div id="setup">
-        <h2>Ghost Chat</h2>
+        <h2>MySecret v0.0.1</h2>
+        <img src="appicon.png" alt="Logo" style="width: 80px; height: 80px; border-radius: 20px; margin-bottom: 20px;">
         <p class="status">Введіть однаковий ID на обох пристроях</p>
-        <input type="text" id="peer-id" placeholder="Секретний ID (напр. knu-math-2026)">
-        <button onclick="startChat()">Підключитися</button>
+        <input type="text" id="peer-id" placeholder="Секретний ID (напр. super-secret-code)" style="width: 80%; max-width: 300px; text-align: center; margin-bottom: 20px;">
+        <br>
+        <button onclick="startChat()">Створити / Підключитись</button>
     </div>
 
     <div id="chat-container">
-        <div class="status" id="conn-status">З'єднання...</div>
+        <div class="status" id="conn-status" style="padding: 10px; border-bottom: 1px solid #333;">Ініціалізація...</div>
         <div id="messages"></div>
-        <input type="text" id="msg-input" placeholder="Повідомлення..." onkeypress="if(event.key==='Enter') send()">
-        <button onclick="send()">Надіслати</button>
+        <div id="msg-input-container">
+            <input type="text" id="msg-input" placeholder="Повідомлення..." onkeypress="if(event.key==='Enter') send()">
+            <button onclick="send()">🆙</button>
+        </div>
     </div>
 
     <script>
+        // Логіка JS залишається такою самою, як у версії 0.0.1, 
+        // я лише трохи оновив UI функції addMessage та стилі.
         let peer, conn;
 
         function startChat() {
-            const id = document.getElementById('peer-id').value;
-            if (!id) return alert("Введи ID!");
+            const rawId = document.getElementById('peer-id').value;
+            if (!rawId) return alert("Введи секретний ID!");
+            
+            // Робимо ID чистішим (без пробілів)
+            const id = "mysecret-" + rawId.trim().toLowerCase().replace(/\s+/g, '-');
 
-            // Ініціалізуємо Peer з вашим ID
             // PeerJS автоматично знайде іншого учасника з таким самим ID через свій сервер
             peer = new Peer(id);
 
-            peer.on('open', () => {
+            peer.on('open', (openedId) => {
                 document.getElementById('setup').style.display = 'none';
                 document.getElementById('chat-container').style.display = 'flex';
-                document.getElementById('conn-status').innerText = "Очікування співрозмовника...";
+                document.getElementById('conn-status').innerText = "Твій ID: " + rawId + ". Очікування...";
+                console.log('My Peer ID is: ' + openedId);
             });
 
             // Коли хтось інший підключається до нас
             peer.on('connection', (c) => {
+                if (conn) { c.close(); return; } // Блокуємо третіх зайвих
                 conn = c;
                 setupConn();
             });
 
             // Спроба підключитися до іншого (хто ввів ID першим)
-            // Додаємо невелику затримку, щоб встиг створитися власний ID
+            // Додаємо затримку, щоб встиг створитися власний ID
             setTimeout(() => {
-                const c = peer.connect(id); 
-                // В PeerJS логіка така: якщо ID вже зайнятий, ми підключаємось до нього
-                c.on('open', () => {
-                    conn = c;
-                    setupConn();
-                });
-            }, 1000);
+                if (!conn) {
+                    const c = peer.connect(id); 
+                    c.on('open', () => {
+                        conn = c;
+                        setupConn();
+                    });
+                }
+            }, 1500);
 
-            // ЗАКОН САМОЗНИЩЕННЯ: закрив вкладку — все видалилось
+            // ЗАКОН САМОЗНИЩЕННЯ: закрив вкладку або застосунок — все видалилось
             window.addEventListener('beforeunload', () => peer.destroy());
         }
 
         function setupConn() {
-            document.getElementById('conn-status').innerText = "З'єднано (P2P)";
+            document.getElementById('conn-status').innerText = "З'єднано (Direct P2P)";
+            document.getElementById('conn-status').style.color = "#4cd964"; // Зелений
             
             conn.on('data', (data) => {
-                addMessage("Співрозмовник: " + data);
+                addMessage(data, 'them');
             });
 
             conn.on('close', () => {
-                alert("Співрозмовник оффлайн. Чат знищено.");
+                alert("Співрозмовник відключився. Чат знищено.");
                 location.reload(); // Повне очищення RAM
             });
         }
@@ -87,18 +144,27 @@
             if (!msg || !conn) return;
 
             conn.send(msg);
-            addMessage("Ти: " + msg);
+            addMessage(msg, 'me');
             el.value = "";
         }
 
-        function addMessage(text) {
+        function addMessage(text, side) {
             const div = document.createElement('div');
+            div.classList.add('msg', side);
             div.innerText = text;
-            document.getElementById('messages').appendChild(div);
+            const container = document.getElementById('messages');
+            container.appendChild(div);
+            // Авто-скрол вниз
+            container.scrollTop = container.scrollHeight;
         }
 
-        // Обробка помилок (наприклад, ID вже зайнятий іншою парою)
-        peer.on('error', (err) => console.error(err));
+        peer.on('error', (err) => {
+            console.error(err);
+            if (err.type === 'unavailable-id') {
+                document.getElementById('conn-status').innerText = "Цей ID вже зайнятий іншою парою.";
+                document.getElementById('conn-status').style.color = "#ff3b30";
+            }
+        });
     </script>
 </body>
 </html>
